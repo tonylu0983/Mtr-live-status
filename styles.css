@@ -1493,181 +1493,23 @@ button {
   color: #ffffff;
 }
 
-.planner-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 11px 12px;
-  box-shadow: var(--shadow-sm);
-  margin-bottom: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.planner-slots {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 8px;
-}
-
-.planner-slot {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-subtle);
-  border: 1.5px solid var(--border);
-  text-align: left;
-  min-width: 0;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-
-.planner-slot.picking {
-  border-color: var(--brand);
-  background: var(--brand-soft);
-}
-
-.planner-slot-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--text-muted);
-}
-
-.slot-dot-origin {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #16a34a;
-}
-
-.slot-dot-dest {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #dc2626;
-}
-
-.planner-slot-value {
-  font-size: 0.9rem;
-  font-weight: 800;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.planner-slot-value.placeholder {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.planner-swap-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--surface-subtle);
-  border: 1px solid var(--border-strong);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-primary);
-  flex-shrink: 0;
-}
-
-.planner-swap-btn:active {
-  transform: rotate(180deg);
-}
-
-.planner-quick-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.planner-action-pill {
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-subtle);
-  border: 1px solid var(--border-strong);
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-
-.planner-action-pill.primary {
-  background: var(--brand-soft);
-  border-color: var(--brand);
-  color: var(--brand);
-}
-
-/* Interactive SVG Map Stage */
+/* Immersive Interactive SVG Map Stage */
 .map-stage-card {
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-md);
-  margin-bottom: 12px;
-}
-
-.map-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 11px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface-subtle);
-}
-
-.map-hint {
-  font-size: 0.73rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.map-zoom-controls {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-}
-
-.zoom-btn {
-  height: 28px;
-  min-width: 28px;
-  padding: 0 7px;
-  border-radius: 7px;
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  font-size: 0.78rem;
-  font-weight: 800;
-  color: var(--text-primary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-variant-numeric: tabular-nums;
+  margin-bottom: 11px;
 }
 
 .map-canvas {
   width: 100%;
-  height: 390px;
+  height: clamp(390px, 50dvh, 520px);
   overflow: hidden;
   position: relative;
   touch-action: none;
-  background: var(--surface);
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
@@ -1683,17 +1525,340 @@ button {
   display: block;
 }
 
+/* Geography Backdrop (Light & Dark themes) */
+.geo-sea {
+  fill: #d8effc;
+}
+
+.geo-land {
+  fill: #fafbfd;
+  stroke: #beddf2;
+  stroke-width: 2;
+}
+
+.geo-border {
+  stroke: #94a3b8;
+  opacity: 0.6;
+}
+
+.geo-watermark {
+  fill: #94a3b8;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  opacity: 0.55;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.geo-water-label {
+  fill: #4b8bb8;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  opacity: 0.65;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+[data-theme='dark'] .geo-sea {
+  fill: #091526;
+}
+
+[data-theme='dark'] .geo-land {
+  fill: #141e30;
+  stroke: #223452;
+  stroke-width: 2;
+}
+
+[data-theme='dark'] .geo-border {
+  stroke: #475569;
+  opacity: 0.55;
+}
+
+[data-theme='dark'] .geo-watermark {
+  fill: #64748b;
+  opacity: 0.45;
+}
+
+[data-theme='dark'] .geo-water-label {
+  fill: #38bdf8;
+  opacity: 0.4;
+}
+
+/* SVG Station Markers & Bilingual Labels */
 .map-station-node {
   cursor: pointer;
+}
+
+.map-interchange-pill {
+  fill: #ffffff;
+  stroke: #1e293b;
+}
+
+.map-station-dot {
+  fill: #ffffff;
+}
+
+[data-theme='dark'] .map-interchange-pill {
+  fill: #0f172a;
+  stroke: #e2e8f0;
+}
+
+[data-theme='dark'] .map-station-dot {
+  fill: #0f172a;
 }
 
 .map-station-label {
   fill: var(--text-primary);
   paint-order: stroke;
-  stroke: var(--surface);
-  stroke-width: 3.5px;
+  stroke: #fafbfd;
+  stroke-width: 4px;
   stroke-linejoin: round;
   pointer-events: none;
+}
+
+.map-station-sublabel {
+  fill: var(--text-secondary);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: #fafbfd;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+[data-theme='dark'] .map-station-label,
+[data-theme='dark'] .map-station-sublabel {
+  stroke: #141e30;
+}
+
+.route-flow-dash {
+  animation: route-dash 1.2s linear infinite;
+}
+
+@keyframes route-dash {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+/* Floating Glass Controls on Map */
+.map-floating-top-right {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  z-index: 6;
+}
+
+.map-fab {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease;
+}
+
+.map-fab:active {
+  transform: scale(0.92);
+}
+
+.map-zoom-stack {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.map-fab-sm {
+  width: 38px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.map-fab-sm + .map-fab-sm {
+  border-top: 1px solid var(--border);
+}
+
+.map-fab-pct {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.map-floating-hint {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  max-width: calc(100% - 20px);
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Sleek Stacked Origin / Destination Card (MTR-inspired with custom styling) */
+.planner-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 12px;
+  box-shadow: var(--shadow-md);
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.planner-rows {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.planner-rows-stack {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.planner-row-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  border: 1.5px solid var(--border);
+  text-align: left;
+  min-width: 0;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.planner-row-btn.picking {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.planner-badge-origin {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: #ac1e2d;
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.planner-badge-dest {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: #0071ce;
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.planner-slot-value {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.planner-slot-value.placeholder {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.planner-swap-col {
+  display: flex;
+  align-items: center;
+}
+
+.planner-swap-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+.planner-swap-btn:active {
+  transform: rotate(180deg);
+}
+
+.planner-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.planner-action-pill {
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-strong);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.planner-action-pill.primary {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+  color: var(--brand);
 }
 
 /* Suggested Route Cards */
@@ -1819,4 +1984,5 @@ button {
   gap: 6px;
   padding-top: 4px;
 }
+
 

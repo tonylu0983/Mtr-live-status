@@ -21,7 +21,7 @@ import {
   startLocationWatch,
 } from './geo.js';
 import { fetchStationAllLines } from './api.js';
-import { renderMtrNetworkSvg, MAP_WIDTH, MAP_HEIGHT } from './map.js';
+import { renderMtrNetworkSvg, MAP_WIDTH, MAP_HEIGHT, MAP_COORDS } from './map.js';
 import { planMtrRoutes, formatRouteSummaryStations } from './planner.js';
 
 const STORAGE_KEYS = {
@@ -72,9 +72,9 @@ const state = {
   plannerPicking: 'origin', // 'origin' | 'dest'
   plannedRoutes: [],
   activeRouteIdx: 0,
-  mapScale: 1.55,
-  mapTx: -330,
-  mapTy: -215,
+  mapScale: 1.75,
+  mapTx: -610,
+  mapTy: -450,
 
   // PWA Install
   deferredInstallPrompt: null,
@@ -126,6 +126,7 @@ const el = {
   lineListSection: document.getElementById('line-list-section'),
   plannerCard: document.getElementById('planner-card'),
   mapHint: document.getElementById('map-hint'),
+  btnMapLocate: document.getElementById('btn-map-locate'),
   btnMapZoomIn: document.getElementById('btn-map-zoom-in'),
   btnMapZoomOut: document.getElementById('btn-map-zoom-out'),
   btnMapZoomReset: document.getElementById('btn-map-zoom-reset'),
@@ -1042,23 +1043,25 @@ function renderPlannerCard() {
   }
 
   el.plannerCard.innerHTML = `
-    <div class="planner-slots">
-      <button type="button" class="planner-slot ${state.plannerPicking === 'origin' ? 'picking' : ''}" data-pick-slot="origin">
-        <span class="planner-slot-label"><span class="slot-dot-origin"></span>${escapeHtml(t(L, 'plannerOrigin'))}</span>
-        <span class="planner-slot-value ${state.plannerOrigin ? '' : 'placeholder'}">${escapeHtml(originName)}</span>
-      </button>
-
-      <button type="button" class="planner-swap-btn" data-planner-action="swap" aria-label="${escapeAttr(t(L, 'plannerSwap'))}">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M7 16V4m0 0L3 8m4-4l4 4"/>
-          <path d="M17 8v12m0 0l4-4m-4 4l-4-4"/>
-        </svg>
-      </button>
-
-      <button type="button" class="planner-slot ${state.plannerPicking === 'dest' ? 'picking' : ''}" data-pick-slot="dest">
-        <span class="planner-slot-label"><span class="slot-dot-dest"></span>${escapeHtml(t(L, 'plannerDest'))}</span>
-        <span class="planner-slot-value ${state.plannerDest ? '' : 'placeholder'}">${escapeHtml(destName)}</span>
-      </button>
+    <div class="planner-rows">
+      <div class="planner-rows-stack">
+        <button type="button" class="planner-row-btn ${state.plannerPicking === 'origin' ? 'picking' : ''}" data-pick-slot="origin">
+          <span class="planner-badge-origin">↗ ${escapeHtml(t(L, 'plannerOrigin'))}</span>
+          <span class="planner-slot-value ${state.plannerOrigin ? '' : 'placeholder'}">${escapeHtml(originName)}</span>
+        </button>
+        <button type="button" class="planner-row-btn ${state.plannerPicking === 'dest' ? 'picking' : ''}" data-pick-slot="dest">
+          <span class="planner-badge-dest">↘ ${escapeHtml(t(L, 'plannerDest'))}</span>
+          <span class="planner-slot-value ${state.plannerDest ? '' : 'placeholder'}">${escapeHtml(destName)}</span>
+        </button>
+      </div>
+      <div class="planner-swap-col">
+        <button type="button" class="planner-swap-btn" data-planner-action="swap" aria-label="${escapeAttr(t(L, 'plannerSwap'))}">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 16V4m0 0L3 8m4-4l4 4"/>
+            <path d="M17 8v12m0 0l4-4m-4 4l-4-4"/>
+          </svg>
+        </button>
+      </div>
     </div>
     ${quickActions.length ? `<div class="planner-quick-actions">${quickActions.join('')}</div>` : ''}
   `;
@@ -1072,6 +1075,7 @@ function renderNetworkMap() {
     dest: state.plannerDest,
     activeRoute,
     selectedStation: state.selectedStation,
+    nearestStation: state.nearestStation,
   });
   applyMapTransform();
 }
@@ -1085,7 +1089,7 @@ function applyMapTransform() {
 }
 
 function setMapZoom(nextScale, pivotX = MAP_WIDTH / 2, pivotY = MAP_HEIGHT / 2) {
-  const clamped = Math.max(0.85, Math.min(3.2, nextScale));
+  const clamped = Math.max(0.85, Math.min(3.5, nextScale));
   const ratio = clamped / state.mapScale;
   state.mapTx = pivotX - (pivotX - state.mapTx) * ratio;
   state.mapTy = pivotY - (pivotY - state.mapTy) * ratio;
@@ -1093,10 +1097,19 @@ function setMapZoom(nextScale, pivotX = MAP_WIDTH / 2, pivotY = MAP_HEIGHT / 2) 
   applyMapTransform();
 }
 
+function centerMapOnStation(stationCode, targetScale = 2.0) {
+  const coords = MAP_COORDS[stationCode];
+  if (!coords) return;
+  state.mapScale = Math.max(state.mapScale, targetScale);
+  state.mapTx = MAP_WIDTH / 2 - coords[0] * state.mapScale;
+  state.mapTy = MAP_HEIGHT / 2 - coords[1] * state.mapScale;
+  applyMapTransform();
+}
+
 function resetMapView() {
-  state.mapScale = 1.55;
-  state.mapTx = -330;
-  state.mapTy = -215;
+  state.mapScale = 1.75;
+  state.mapTx = -610;
+  state.mapTy = -450;
   applyMapTransform();
 }
 
@@ -1529,7 +1542,23 @@ function bindEvents() {
   el.btnModeNetwork.addEventListener('click', () => handleModeSwitch('network'));
   el.btnModeLines.addEventListener('click', () => handleModeSwitch('lines'));
 
-  // Map Zoom Controls
+  // Map Zoom & GPS Center Controls
+  el.btnMapLocate.addEventListener('click', async () => {
+    if (!state.nearestStation) {
+      await handleLocateOnce();
+    }
+    if (state.nearestStation) {
+      if (!state.plannerOrigin) {
+        state.plannerOrigin = state.nearestStation;
+        state.plannerPicking = 'dest';
+        recomputeRoutes();
+        renderPlannerCard();
+        renderPlannedRoutes();
+      }
+      renderNetworkMap();
+      centerMapOnStation(state.nearestStation, 2.0);
+    }
+  });
   el.btnMapZoomIn.addEventListener('click', () => setMapZoom(state.mapScale * 1.25));
   el.btnMapZoomOut.addEventListener('click', () => setMapZoom(state.mapScale * 0.8));
   el.btnMapZoomReset.addEventListener('click', resetMapView);
