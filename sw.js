@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mtr-live-pwa-v1.0.0';
+const CACHE_NAME = 'mtr-live-pwa-v1.1.0';
 const APP_SHELL = [
   './',
   './index.html',
@@ -8,6 +8,8 @@ const APP_SHELL = [
   './js/i18n.js',
   './js/geo.js',
   './js/api.js',
+  './js/planner.js',
+  './js/map.js',
   './js/app.js',
   './icons/favicon.svg',
   './icons/icon-192.png',

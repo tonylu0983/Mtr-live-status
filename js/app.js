@@ -21,6 +21,8 @@ import {
   startLocationWatch,
 } from './geo.js';
 import { fetchStationAllLines } from './api.js';
+import { renderMtrNetworkSvg, MAP_WIDTH, MAP_HEIGHT } from './map.js';
+import { planMtrRoutes, formatRouteSummaryStations } from './planner.js';
 
 const STORAGE_KEYS = {
   FAVORITES: 'mtr_favorites_v1',
@@ -62,6 +64,17 @@ const state = {
   countdown: REFRESH_INTERVAL_SEC,
   refreshTimerId: null,
   fetchSeq: 0,
+
+  // Interactive MTR Map & Route Planner
+  mapMode: 'network', // 'network' | 'lines'
+  plannerOrigin: null,
+  plannerDest: null,
+  plannerPicking: 'origin', // 'origin' | 'dest'
+  plannedRoutes: [],
+  activeRouteIdx: 0,
+  mapScale: 1.55,
+  mapTx: -330,
+  mapTy: -215,
 
   // PWA Install
   deferredInstallPrompt: null,
@@ -106,6 +119,19 @@ const el = {
   liveArrivals: document.getElementById('live-arrivals-container'),
   nearbyHeader: document.getElementById('nearby-header'),
   nearbyList: document.getElementById('nearby-list'),
+
+  btnModeNetwork: document.getElementById('btn-mode-network'),
+  btnModeLines: document.getElementById('btn-mode-lines'),
+  networkMapSection: document.getElementById('network-map-section'),
+  lineListSection: document.getElementById('line-list-section'),
+  plannerCard: document.getElementById('planner-card'),
+  mapHint: document.getElementById('map-hint'),
+  btnMapZoomIn: document.getElementById('btn-map-zoom-in'),
+  btnMapZoomOut: document.getElementById('btn-map-zoom-out'),
+  btnMapZoomReset: document.getElementById('btn-map-zoom-reset'),
+  mapCanvas: document.getElementById('map-canvas'),
+  plannerRoutes: document.getElementById('planner-routes-container'),
+
   linePills: document.getElementById('line-pills'),
   lineDiagram: document.getElementById('line-diagram-container'),
 
@@ -202,6 +228,9 @@ function applyStaticLabels() {
   el.searchModalTitle.textContent = t(L, 'searchTitle');
   el.btnCloseSearch.textContent = t(L, 'close');
   el.btnInstallPwa.title = t(L, 'installApp');
+  el.btnModeNetwork.textContent = t(L, 'mapModeNetwork');
+  el.btnModeLines.textContent = t(L, 'mapModeLines');
+  el.mapHint.textContent = t(L, 'plannerTapHint');
 }
 
 // ============================================================================
@@ -413,8 +442,7 @@ function switchTab(tab) {
 
   if (tab === 'nearby') renderNearbyView();
   if (tab === 'lines') {
-    renderLinePills();
-    renderLineDiagram();
+    renderLinesTab();
   }
 }
 
@@ -429,8 +457,7 @@ function renderAll() {
   renderArrivalsBoard();
   if (state.activeTab === 'nearby') renderNearbyView();
   if (state.activeTab === 'lines') {
-    renderLinePills();
-    renderLineDiagram();
+    renderLinesTab();
   }
 }
 
@@ -929,6 +956,332 @@ function renderLineDiagram() {
 }
 
 // ============================================================================
+// Interactive MTR Network Map & Origin-to-Destination Route Planner
+// ============================================================================
+function renderLinesTab() {
+  const isNetwork = state.mapMode === 'network';
+  el.btnModeNetwork.classList.toggle('active', isNetwork);
+  el.btnModeNetwork.setAttribute('aria-selected', String(isNetwork));
+  el.btnModeLines.classList.toggle('active', !isNetwork);
+  el.btnModeLines.setAttribute('aria-selected', String(!isNetwork));
+
+  el.networkMapSection.hidden = !isNetwork;
+  el.lineListSection.hidden = isNetwork;
+
+  if (isNetwork) {
+    renderPlannerCard();
+    renderNetworkMap();
+    renderPlannedRoutes();
+  } else {
+    renderLinePills();
+    renderLineDiagram();
+  }
+}
+
+function recomputeRoutes() {
+  if (state.plannerOrigin && state.plannerDest && state.plannerOrigin !== state.plannerDest) {
+    state.plannedRoutes = planMtrRoutes(state.plannerOrigin, state.plannerDest);
+    state.activeRouteIdx = 0;
+  } else {
+    state.plannedRoutes = [];
+    state.activeRouteIdx = 0;
+  }
+}
+
+function handleMapStationTap(stationCode) {
+  if (!STATIONS[stationCode]) return;
+
+  if (state.plannerPicking === 'origin' || !state.plannerOrigin) {
+    state.plannerOrigin = stationCode;
+    if (state.plannerDest === stationCode) {
+      state.plannerDest = null;
+    }
+    state.plannerPicking = 'dest';
+  } else {
+    if (stationCode === state.plannerOrigin) {
+      // Tapped origin again -> keep picking destination
+      state.plannerPicking = 'dest';
+    } else {
+      state.plannerDest = stationCode;
+      state.plannerPicking = 'origin';
+    }
+  }
+
+  recomputeRoutes();
+  renderPlannerCard();
+  renderNetworkMap();
+  renderPlannedRoutes();
+}
+
+function renderPlannerCard() {
+  const L = state.lang;
+  const originName = state.plannerOrigin ? getStationName(state.plannerOrigin, L) : t(L, 'plannerPickOrigin');
+  const destName = state.plannerDest ? getStationName(state.plannerDest, L) : t(L, 'plannerPickDest');
+
+  const quickActions = [];
+  if (state.nearestStation) {
+    quickActions.push(
+      `<button type="button" class="planner-action-pill primary" data-planner-action="nearest">📍 ${escapeHtml(
+        t(L, 'plannerUseNearest')
+      )} (${escapeHtml(getStationName(state.nearestStation, L))})</button>`
+    );
+  }
+  if (state.plannerOrigin) {
+    quickActions.push(
+      `<button type="button" class="planner-action-pill" data-planner-live="${state.plannerOrigin}">🚇 ${escapeHtml(
+        t(L, 'plannerCheckLive', getStationName(state.plannerOrigin, L))
+      )}</button>`
+    );
+  }
+  if (state.plannerOrigin || state.plannerDest) {
+    quickActions.push(
+      `<button type="button" class="planner-action-pill" data-planner-action="clear">${escapeHtml(
+        t(L, 'plannerClear')
+      )}</button>`
+    );
+  }
+
+  el.plannerCard.innerHTML = `
+    <div class="planner-slots">
+      <button type="button" class="planner-slot ${state.plannerPicking === 'origin' ? 'picking' : ''}" data-pick-slot="origin">
+        <span class="planner-slot-label"><span class="slot-dot-origin"></span>${escapeHtml(t(L, 'plannerOrigin'))}</span>
+        <span class="planner-slot-value ${state.plannerOrigin ? '' : 'placeholder'}">${escapeHtml(originName)}</span>
+      </button>
+
+      <button type="button" class="planner-swap-btn" data-planner-action="swap" aria-label="${escapeAttr(t(L, 'plannerSwap'))}">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 16V4m0 0L3 8m4-4l4 4"/>
+          <path d="M17 8v12m0 0l4-4m-4 4l-4-4"/>
+        </svg>
+      </button>
+
+      <button type="button" class="planner-slot ${state.plannerPicking === 'dest' ? 'picking' : ''}" data-pick-slot="dest">
+        <span class="planner-slot-label"><span class="slot-dot-dest"></span>${escapeHtml(t(L, 'plannerDest'))}</span>
+        <span class="planner-slot-value ${state.plannerDest ? '' : 'placeholder'}">${escapeHtml(destName)}</span>
+      </button>
+    </div>
+    ${quickActions.length ? `<div class="planner-quick-actions">${quickActions.join('')}</div>` : ''}
+  `;
+}
+
+function renderNetworkMap() {
+  const activeRoute = state.plannedRoutes[state.activeRouteIdx] || null;
+  el.mapCanvas.innerHTML = renderMtrNetworkSvg({
+    lang: state.lang,
+    origin: state.plannerOrigin,
+    dest: state.plannerDest,
+    activeRoute,
+    selectedStation: state.selectedStation,
+  });
+  applyMapTransform();
+}
+
+function applyMapTransform() {
+  const vp = document.getElementById('mtr-map-viewport');
+  if (vp) {
+    vp.setAttribute('transform', `translate(${state.mapTx.toFixed(1)}, ${state.mapTy.toFixed(1)}) scale(${state.mapScale.toFixed(3)})`);
+  }
+  el.btnMapZoomReset.textContent = `${Math.round(state.mapScale * 100)}%`;
+}
+
+function setMapZoom(nextScale, pivotX = MAP_WIDTH / 2, pivotY = MAP_HEIGHT / 2) {
+  const clamped = Math.max(0.85, Math.min(3.2, nextScale));
+  const ratio = clamped / state.mapScale;
+  state.mapTx = pivotX - (pivotX - state.mapTx) * ratio;
+  state.mapTy = pivotY - (pivotY - state.mapTy) * ratio;
+  state.mapScale = clamped;
+  applyMapTransform();
+}
+
+function resetMapView() {
+  state.mapScale = 1.55;
+  state.mapTx = -330;
+  state.mapTy = -215;
+  applyMapTransform();
+}
+
+function renderPlannedRoutes() {
+  const L = state.lang;
+  if (!state.plannerOrigin || !state.plannerDest) {
+    el.plannerRoutes.innerHTML = '';
+    return;
+  }
+
+  if (state.plannerOrigin === state.plannerDest) {
+    el.plannerRoutes.innerHTML = `<div class="empty-state-box"><span>${escapeHtml(t(L, 'plannerSameStation'))}</span></div>`;
+    return;
+  }
+
+  if (!state.plannedRoutes.length) {
+    el.plannerRoutes.innerHTML = '';
+    return;
+  }
+
+  const cardsHtml = state.plannedRoutes
+    .map((route, idx) => {
+      const isActive = idx === state.activeRouteIdx;
+      const tagLabel = route.tag === 'fewest' ? t(L, 'plannerFewest') : t(L, 'plannerFastest');
+      const transferText =
+        route.transfers === 0 ? t(L, 'plannerDirect') : t(L, 'plannerTransfers', route.transfers);
+
+      const stepsHtml = route.segments
+        .map((seg) => {
+          if (seg.type === 'ride') {
+            const line = LINES[seg.line];
+            const dirName = seg.direction?.[L] || '';
+            const hops = seg.stations.length - 1;
+            return `
+              <div class="route-step-ride" style="border-left-color:${line.color}">
+                <div class="route-step-ride-top">
+                  <span class="line-pill" style="background:${line.color};color:${line.textColor}">${escapeHtml(
+                    getLineName(seg.line, L)
+                  )}</span>
+                  <span class="route-step-sub">${escapeHtml(t(L, 'toDest', dirName))} · ${escapeHtml(
+                    t(L, 'plannerStops', hops)
+                  )} · ${escapeHtml(t(L, 'plannerEstMins', Math.round(seg.mins)))}</span>
+                </div>
+                <div class="route-step-stations">${escapeHtml(getStationName(seg.from, L))} → ${escapeHtml(
+                  getStationName(seg.to, L)
+                )}</div>
+                <div class="route-step-sub">${escapeHtml(formatRouteSummaryStations(seg, L))}</div>
+              </div>
+            `;
+          }
+          if (seg.type === 'transfer') {
+            return `
+              <div class="route-step-transfer">
+                <span>🔄</span>
+                <span>${escapeHtml(t(L, 'plannerTransferAt', getStationName(seg.at, L), getLineName(seg.toLine, L)))}</span>
+              </div>
+            `;
+          }
+          if (seg.type === 'walk') {
+            return `
+              <div class="route-step-transfer">
+                <span>🚶</span>
+                <span>${escapeHtml(t(L, 'plannerWalkTo', getStationName(seg.to, L), getLineName(seg.toLine, L)))}</span>
+              </div>
+            `;
+          }
+          return '';
+        })
+        .join('');
+
+      return `
+        <article class="route-option-card ${isActive ? 'active' : ''}" data-route-idx="${idx}">
+          <div class="route-option-head">
+            <span class="route-tag-badge">${escapeHtml(tagLabel)}</span>
+            <div class="route-metrics">
+              <span class="route-time-big">${escapeHtml(t(L, 'plannerEstMins', route.totalMins))}</span>
+              <span class="route-sub-meta">${escapeHtml(t(L, 'plannerStops', route.totalStops))} · ${escapeHtml(transferText)}</span>
+            </div>
+          </div>
+          <div class="route-steps">${stepsHtml}</div>
+          <div class="route-card-footer">
+            <button type="button" class="planner-action-pill primary" data-planner-live="${route.origin}">
+              🚇 ${escapeHtml(t(L, 'plannerCheckLive', getStationName(route.origin, L)))}
+            </button>
+            <button type="button" class="planner-action-pill" data-planner-live="${route.dest}">
+              🚇 ${escapeHtml(t(L, 'plannerCheckLive', getStationName(route.dest, L)))}
+            </button>
+          </div>
+        </article>
+      `;
+    })
+    .join('');
+
+  el.plannerRoutes.innerHTML = `
+    <div class="routes-section">
+      <h3 class="routes-section-title">${escapeHtml(t(L, 'plannerSuggested'))}</h3>
+      ${cardsHtml}
+    </div>
+  `;
+}
+
+function setupMapGestures() {
+  const pointers = new Map();
+  let dragStart = null;
+  let moved = false;
+  let pinchStartDist = 0;
+  let pinchStartScale = 1;
+
+  const clientToSvgDelta = (dxPx, dyPx) => {
+    const rect = el.mapCanvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return { dx: 0, dy: 0 };
+    // Match preserveAspectRatio="xMidYMid meet"
+    const scaleFactor = Math.min(rect.width / MAP_WIDTH, rect.height / MAP_HEIGHT);
+    return { dx: dxPx / scaleFactor, dy: dyPx / scaleFactor };
+  };
+
+  el.mapCanvas.addEventListener('pointerdown', (e) => {
+    el.mapCanvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    moved = false;
+
+    if (pointers.size === 1) {
+      dragStart = { x: e.clientX, y: e.clientY, tx: state.mapTx, ty: state.mapTy };
+    } else if (pointers.size === 2) {
+      const [p1, p2] = [...pointers.values()];
+      pinchStartDist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      pinchStartScale = state.mapScale;
+      dragStart = null;
+    }
+  });
+
+  el.mapCanvas.addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers.size === 1 && dragStart) {
+      const dxPx = e.clientX - dragStart.x;
+      const dyPx = e.clientY - dragStart.y;
+      if (Math.hypot(dxPx, dyPx) > 7) moved = true;
+      if (moved) {
+        const { dx, dy } = clientToSvgDelta(dxPx, dyPx);
+        state.mapTx = dragStart.tx + dx;
+        state.mapTy = dragStart.ty + dy;
+        applyMapTransform();
+      }
+    } else if (pointers.size === 2 && pinchStartDist > 0) {
+      moved = true;
+      const [p1, p2] = [...pointers.values()];
+      const curDist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      setMapZoom(pinchStartScale * (curDist / pinchStartDist));
+    }
+  });
+
+  const endPointer = (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+
+    if (!moved && pointers.size === 0) {
+      const target = document.elementFromPoint(e.clientX, e.clientY);
+      const node = target?.closest?.('[data-map-sta]');
+      if (node?.dataset.mapSta) {
+        handleMapStationTap(node.dataset.mapSta);
+      }
+    }
+    if (pointers.size === 0) {
+      dragStart = null;
+      pinchStartDist = 0;
+    }
+  };
+
+  el.mapCanvas.addEventListener('pointerup', endPointer);
+  el.mapCanvas.addEventListener('pointercancel', endPointer);
+
+  el.mapCanvas.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.15 : 0.87;
+      setMapZoom(state.mapScale * factor);
+    },
+    { passive: false }
+  );
+}
+
+// ============================================================================
 // Instant Search
 // ============================================================================
 function openSearch() {
@@ -1167,6 +1520,81 @@ function bindEvents() {
       renderLineDiagram();
     }
   });
+
+  // Map Mode Switch (Network Map vs 10-Line List)
+  const handleModeSwitch = (mode) => {
+    state.mapMode = mode;
+    renderLinesTab();
+  };
+  el.btnModeNetwork.addEventListener('click', () => handleModeSwitch('network'));
+  el.btnModeLines.addEventListener('click', () => handleModeSwitch('lines'));
+
+  // Map Zoom Controls
+  el.btnMapZoomIn.addEventListener('click', () => setMapZoom(state.mapScale * 1.25));
+  el.btnMapZoomOut.addEventListener('click', () => setMapZoom(state.mapScale * 0.8));
+  el.btnMapZoomReset.addEventListener('click', resetMapView);
+
+  // Planner Card Actions (Pick Origin/Dest slot, Swap, Clear, Use Nearest, Check Live)
+  el.plannerCard.addEventListener('click', (e) => {
+    const slotBtn = e.target.closest('[data-pick-slot]');
+    if (slotBtn) {
+      state.plannerPicking = slotBtn.dataset.pickSlot;
+      renderPlannerCard();
+      return;
+    }
+    const liveBtn = e.target.closest('[data-planner-live]');
+    if (liveBtn) {
+      selectStation(liveBtn.dataset.plannerLive, { switchToLive: true });
+      return;
+    }
+    const actionBtn = e.target.closest('[data-planner-action]');
+    if (!actionBtn) return;
+    const action = actionBtn.dataset.plannerAction;
+    if (action === 'swap') {
+      const tmp = state.plannerOrigin;
+      state.plannerOrigin = state.plannerDest;
+      state.plannerDest = tmp;
+      recomputeRoutes();
+      renderPlannerCard();
+      renderNetworkMap();
+      renderPlannedRoutes();
+    } else if (action === 'clear') {
+      state.plannerOrigin = null;
+      state.plannerDest = null;
+      state.plannerPicking = 'origin';
+      state.plannedRoutes = [];
+      state.activeRouteIdx = 0;
+      renderPlannerCard();
+      renderNetworkMap();
+      renderPlannedRoutes();
+    } else if (action === 'nearest' && state.nearestStation) {
+      state.plannerOrigin = state.nearestStation;
+      if (state.plannerDest === state.nearestStation) state.plannerDest = null;
+      state.plannerPicking = 'dest';
+      recomputeRoutes();
+      renderPlannerCard();
+      renderNetworkMap();
+      renderPlannedRoutes();
+    }
+  });
+
+  // Suggested Route Cards (Switch active route highlight on map, or jump to Live arrivals)
+  el.plannerRoutes.addEventListener('click', (e) => {
+    const liveBtn = e.target.closest('[data-planner-live]');
+    if (liveBtn) {
+      e.stopPropagation();
+      selectStation(liveBtn.dataset.plannerLive, { switchToLive: true });
+      return;
+    }
+    const card = e.target.closest('[data-route-idx]');
+    if (card) {
+      state.activeRouteIdx = Number(card.dataset.routeIdx) || 0;
+      renderNetworkMap();
+      renderPlannedRoutes();
+    }
+  });
+
+  setupMapGestures();
 
   // Search modal
   el.btnOpenSearch.addEventListener('click', openSearch);
