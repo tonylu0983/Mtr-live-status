@@ -96,6 +96,10 @@ const el = {
   favChips: document.getElementById('fav-chips'),
   btnFavSort: document.getElementById('btn-fav-sort'),
 
+  marqueeBar: document.getElementById('mtr-marquee-bar'),
+  marqueeBadgeText: document.getElementById('marquee-badge-text'),
+  marqueeTrack: document.getElementById('marquee-track'),
+
   offlineBanner: document.getElementById('offline-banner'),
   offlineText: document.getElementById('offline-text'),
 
@@ -388,6 +392,7 @@ async function loadArrivals(showSkeleton = false) {
   updateRefreshButtonSpin(false);
   renderLiveHero();
   renderArrivalsBoard();
+  renderMarquee();
 }
 
 function startAutoRefreshLoop() {
@@ -453,6 +458,7 @@ function switchTab(tab) {
 function renderAll() {
   applyStaticLabels();
   renderFavoritesBar();
+  renderMarquee();
   renderGpsPanel();
   renderLiveHero();
   renderArrivalsBoard();
@@ -491,6 +497,79 @@ function renderFavoritesBar() {
   const isDistSort = state.favSort === 'distance';
   el.btnFavSort.classList.toggle('active', isDistSort && Boolean(state.location));
   el.btnFavSort.textContent = isDistSort ? `↕ ${t(state.lang, 'favSortDist')}` : `↕ ${t(state.lang, 'favSortSaved')}`;
+}
+
+function renderMarquee() {
+  const L = state.lang;
+  const staName = getStationName(state.selectedStation, L);
+  const items = [];
+  let hasAlert = false;
+
+  for (const lineData of state.arrivalsData) {
+    const lineName = getLineName(lineData.lineCode, L);
+    if (lineData.isDelay) {
+      hasAlert = true;
+      items.push(
+        L === 'en'
+          ? `⚠️ ${lineName} service delay — please allow extra journey time`
+          : `⚠️ ${lineName} 列車服務出現延誤，請預留充裕行程時間`
+      );
+    }
+    if (lineData.isSpecialNotice && lineData.message) {
+      hasAlert = true;
+      items.push(`🚨 ${lineName}：${lineData.message}`);
+    }
+
+    const firstUp = lineData.up?.[0];
+    const firstDown = lineData.down?.[0];
+    for (const tr of [firstUp, firstDown]) {
+      if (!tr) continue;
+      const destName = getStationName(tr.dest, L);
+      const isArr = tr.ttntNum === 0 || tr.ttnt === '0' || tr.ttnt === '-';
+      const eta = isArr
+        ? t(L, 'arriving')
+        : tr.ttntNum !== null
+        ? `${tr.ttntNum} ${t(L, 'minUnit')}`
+        : '—';
+      const rac = tr.viaRacecourse ? (L === 'en' ? ' (Via Racecourse)' : '（經馬場）') : '';
+      items.push(
+        L === 'en'
+          ? `🚇 ${staName} · ${lineName} to ${destName}${rac}: ${eta} (Plat ${tr.plat || '-'})`
+          : `🚇 ${staName}站 · ${lineName} 往${destName}${rac}：${eta}（${tr.plat || '-'}號月台）`
+      );
+    }
+  }
+
+  if (state.nearestStation && state.location) {
+    const nearName = getStationName(state.nearestStation, L);
+    const distStr = formatDistance(state.distances[state.nearestStation]);
+    items.push(
+      L === 'en'
+        ? `📍 Nearest MTR: ${nearName} (${distStr}, ${formatWalkLabel(state.distances[state.nearestStation])})`
+        : `📍 最近車站：${nearName}站（${distStr} · ${formatWalkLabel(state.distances[state.nearestStation])}）`
+    );
+  }
+
+  if (items.length === 0) {
+    items.push(
+      L === 'en'
+        ? `🚇 ${staName} Station · Real-time MTR arrivals auto-refresh every 15s`
+        : `🚇 ${staName}站實時到站系統 · 每 15 秒自動更新全港 98 個車站班次`
+    );
+  }
+
+  items.push(
+    L === 'en'
+      ? '🔔 Please stand back from the train doors · Mind the gap'
+      : '🔔 請勿靠近車門 · 請小心月台空隙 · 祝旅途愉快'
+  );
+
+  el.marqueeBar.classList.toggle('alert', hasAlert);
+  el.marqueeBadgeText.textContent = hasAlert ? (L === 'en' ? 'ALERT' : '提示') : 'LIVE';
+
+  const segmentHtml = items.map((txt) => `<span>${escapeHtml(txt)}</span>`).join('');
+  // Duplicate content twice for seamless -50% infinite CSS marquee loop
+  el.marqueeTrack.innerHTML = `<div class="marquee-item">${segmentHtml}</div><div class="marquee-item" aria-hidden="true">${segmentHtml}</div>`;
 }
 
 function renderGpsPanel() {
@@ -789,13 +868,83 @@ function renderDirectionBlock(line, dirKey, trains, L) {
     })
     .join('');
 
+  const approachHtml = trains[0] ? renderTrainApproachStage(line, trains[0], L) : '';
+
   return `
     <div class="direction-block">
       <div class="direction-header">
         <span>${escapeHtml(t(L, 'toDest', destNames))}</span>
         <span>${escapeHtml(t(L, 'directionLabel', dirKey))}</span>
       </div>
+      ${approachHtml}
       <div class="train-list">${rowsHtml}</div>
+    </div>
+  `;
+}
+
+function renderTrainApproachStage(line, firstTrain, L) {
+  const isArriving =
+    firstTrain.ttntNum === 0 || firstTrain.ttnt === '0' || firstTrain.ttnt === '-';
+  const isSoon = !isArriving && firstTrain.ttntNum === 1;
+
+  // Position train proportionally along the track (closer = further left toward platform dock)
+  let posPct = 76;
+  if (isArriving) {
+    posPct = 18;
+  } else if (isSoon) {
+    posPct = 34;
+  } else if (firstTrain.ttntNum !== null) {
+    posPct = Math.min(78, 34 + firstTrain.ttntNum * 7);
+  }
+
+  const stateClass = isArriving ? 'arriving' : isSoon ? 'soon' : '';
+  const dockLabel = isArriving
+    ? L === 'en'
+      ? `P${firstTrain.plat || '-'} Arriving`
+      : `${firstTrain.plat || '-'}號月台 進站中`
+    : L === 'en'
+    ? `Plat ${firstTrain.plat || '-'}`
+    : `${firstTrain.plat || '-'}號月台`;
+
+  return `
+    <div class="train-approach-stage ${stateClass}" aria-hidden="true">
+      <div class="approach-platform-dock">
+        <span class="dock-beacon"></span>
+        <span>${escapeHtml(dockLabel)}</span>
+      </div>
+      <div class="approach-rail-bed"></div>
+      <div class="approach-rail-line" style="background:${line.color}"></div>
+      <div class="approach-train-runner" style="--train-pos:${posPct}%">
+        <svg class="mtr-train-svg" viewBox="0 0 110 26" xmlns="http://www.w3.org/2000/svg">
+          <!-- Glowing headlight cone -->
+          <polygon points="8,16 0,11 0,21" fill="#FDE047" opacity="0.65" class="train-headlight-beam" />
+          <!-- Train shadow/wheels -->
+          <rect x="14" y="21" width="88" height="2.5" rx="1.2" fill="#334155" opacity="0.7" />
+          <!-- Car 1 (Front cab) -->
+          <path d="M16 5 L42 5 Q44 5 44 7 L44 21 L10 21 Q8 21 8 18 L11 9 Q12.5 5 16 5 Z" fill="#E2E8F0" stroke="#64748B" stroke-width="1" />
+          <path d="M9.5 15 L44 15 L44 18.2 L9 18.2 Z" fill="${line.color}" />
+          <path d="M15 8 L22 8 L22 13 L12.5 13 Z" fill="#0F172A" />
+          <rect x="25" y="8" width="7" height="5" rx="1" fill="#38BDF8" opacity="0.85" />
+          <rect x="34" y="8" width="7" height="5" rx="1" fill="#38BDF8" opacity="0.85" />
+          <circle cx="10.5" cy="16.5" r="1.5" fill="#FEF08A" />
+          <!-- Coupler 1 -->
+          <rect x="44" y="9" width="3" height="10" fill="#475569" />
+          <!-- Car 2 (Middle) -->
+          <rect x="47" y="5" width="29" height="16" rx="2" fill="#E2E8F0" stroke="#64748B" stroke-width="1" />
+          <rect x="47" y="15" width="29" height="3.2" fill="${line.color}" />
+          <rect x="50" y="8" width="6.5" height="5" rx="1" fill="#38BDF8" opacity="0.85" />
+          <rect x="58.5" y="8" width="6.5" height="5" rx="1" fill="#38BDF8" opacity="0.85" />
+          <rect x="67" y="8" width="6.5" height="5" rx="1" fill="#38BDF8" opacity="0.85" />
+          <!-- Coupler 2 -->
+          <rect x="76" y="9" width="3" height="10" fill="#475569" />
+          <!-- Car 3 (Rear) -->
+          <rect x="79" y="5" width="27" height="16" rx="2.5" fill="#E2E8F0" stroke="#64748B" stroke-width="1" />
+          <rect x="79" y="15" width="27" height="3.2" fill="${line.color}" />
+          <rect x="82" y="8" width="6.5" height="5" rx="1" fill="#38BDF8" opacity="0.85" />
+          <rect x="90.5" y="8" width="6.5" height="5" rx="1" fill="#38BDF8" opacity="0.85" />
+          <rect x="99" y="8" width="4.5" height="5" rx="1" fill="#38BDF8" opacity="0.85" />
+        </svg>
+      </div>
     </div>
   `;
 }
