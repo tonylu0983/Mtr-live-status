@@ -1,140 +1,149 @@
 /**
- * Interactive Hong Kong MTR Schematic Network Map (Custom Modern Transit Style)
- * Inspired by Hong Kong MTR schematic geometry with stylized harbour/landmass geography,
- * smooth octilinear rounded-corner tracks, parallel multi-line corridors, capsule interchanges,
- * bilingual stacked labels, landmark micro-icons, and live GPS radar halo.
+ * Interactive Hong Kong MTR Schematic Network Map
+ * Modeled closely on the iconic Hong Kong MTR System Map geometry (horizontal NT East/West,
+ * aligned mid-Kowloon spine, vertical East Rail / Nathan Rd / East Kowloon corridors,
+ * parallel AEL+TCL / TWL+KTL / KTL+TKL / ISL+TKL tracks, Light Rail & HSR subtle accents)
+ * with custom Light & Dark modern transit styling.
  *
  * Covers all 10 Heavy Rail Lines · All 98 Stations.
  */
 
 import { LINES, STATIONS, STATION_LINES, getStationName } from '../data/mtr-data.js';
 
-export const MAP_WIDTH = 1660;
-export const MAP_HEIGHT = 1040;
+export const MAP_WIDTH = 1680;
+export const MAP_HEIGHT = 1060;
 
 /**
- * Schematic octilinear coordinates for all 98 Hong Kong MTR stations
+ * Exact schematic coordinates matching the iconic Hong Kong MTR System Map layout
  */
 export const MAP_COORDS = {
-  // Island Line (Horizontal spine y=825)
-  KET: [410, 825],
-  HKU: [480, 825],
-  SYP: [550, 825],
-  SHW: [625, 825],
-  CEN: [715, 825],
-  ADM: [815, 825],
-  WAC: [890, 825],
-  CAB: [955, 825],
-  TIH: [1015, 825],
-  FOH: [1075, 825],
-  NOP: [1135, 825],
-  QUB: [1205, 825],
-  TAK: [1270, 825],
-  SWH: [1330, 825],
-  SKW: [1390, 825],
-  HFC: [1455, 825],
-  CHW: [1525, 825],
+  // === Top-Left: Tuen Ma Line West Loop ===
+  TIS: [208, 178],
+  SIH: [176, 272],
+  TUM: [176, 355],
+  LOP: [236, 224],
+  YUL: [236, 272],
+  KSR: [236, 336],
+  TWW: [262, 392],
 
-  // South Island Line
-  OCP: [880, 905],
-  WCH: [815, 950],
-  LET: [725, 968],
-  SOH: [635, 968],
+  // === Top-Center: East Rail Line (Horizontal North -> Vertical Spine) ===
+  LOW: [592, 185],
+  LMC: [548, 218],
+  SHS: [668, 185],
+  FAN: [740, 185],
+  TWO: [812, 185],
+  TAP: [884, 185],
+  UNI: [960, 185],
+  FOT: [1016, 260],
+  RAC: [1054, 260],
+  SHT: [1016, 326],
+  TAW: [1016, 386],
 
-  // Tsuen Wan Line (Horizontal y=425, then vertical Nathan Rd spine x=865)
-  TSW: [295, 425],
-  TWH: [370, 425],
-  KWH: [445, 425],
-  KWF: [515, 425],
-  LAK: [590, 425],
-  MEF: [670, 425],
-  LCK: [730, 425],
-  CSW: [790, 425],
-  SSP: [850, 425],
-  PRE: [870, 488],
-  MOK: [870, 545],
-  YMT: [870, 602],
-  JOR: [870, 654],
-  TST: [870, 705],
+  // === Top-Right: Tuen Ma Line East (Horizontal -> Vertical into TAW) ===
+  WKS: [1558, 185],
+  MOS: [1484, 185],
+  HEO: [1410, 185],
+  TSH: [1336, 185],
+  SHM: [1262, 185],
+  CIO: [1188, 185],
+  STW: [1135, 258],
+  CKT: [1135, 326],
 
-  // Tung Chung Line, Airport Express & Disneyland
-  AWE: [145, 520],
-  AIR: [110, 585],
-  TUC: [175, 675],
-  SUN: [305, 600],
-  DIS: [355, 682],
-  TSY: [425, 520],
-  NAC: [635, 525],
-  OLY: [635, 598],
-  KOW: [635, 675],
-  HOK: [715, 768],
+  // === Mid Horizontal Spine (y = 452): Tsuen Wan Line + Kwun Tong Line ===
+  TSW: [268, 452],
+  TWH: [342, 452],
+  KWH: [414, 452],
+  KWF: [486, 452],
+  LAK: [558, 452],
+  MEF: [628, 452],
+  LCK: [692, 452],
+  CSW: [764, 452],
+  SSP: [834, 452],
 
-  // Kwun Tong Line (parallel right of TWL at PRE/MOK/YMT, east corridor y=475 -> SE)
-  WHA: [1045, 690],
-  HOM: [985, 650],
-  SKM: [945, 475],
-  KOT: [1025, 475],
-  LOF: [1090, 475],
-  WTS: [1155, 475],
-  DIH: [1225, 475],
-  CHH: [1295, 475],
-  KOB: [1345, 520],
-  NTK: [1385, 562],
-  KWT: [1425, 604],
-  LAT: [1465, 645],
-  YAT: [1495, 682],
-  TIK: [1555, 682],
+  // Kwun Tong Line East Horizontal (y = 452)
+  SKM: [942, 452],
+  KOT: [1016, 452],
+  LOF: [1082, 452],
+  WTS: [1144, 452],
+  DIH: [1234, 452],
+  CHH: [1302, 452],
 
-  // Tseung Kwan O Line
-  TKO: [1595, 682],
-  HAH: [1595, 605],
-  POA: [1595, 535],
-  LHP: [1595, 755],
+  // === Central Kowloon Verticals ===
+  PRE: [874, 496],
+  MOK: [874, 548],
+  YMT: [874, 598],
+  JOR: [874, 646],
+  TST: [874, 696],
 
-  // East Rail Line
-  LMC: [715, 130],
-  LOW: [855, 85],
-  SHS: [925, 115],
-  FAN: [985, 148],
-  TWO: [1030, 185],
-  TAP: [1065, 225],
-  UNI: [1065, 268],
-  FOT: [1065, 312],
-  RAC: [1128, 312],
-  SHT: [1065, 354],
-  TAW: [1065, 400],
-  MKK: [965, 555],
-  HUH: [965, 705],
-  EXC: [905, 775],
+  MKK: [1016, 548],
+  HUH: [992, 696],
+  EXC: [902, 775],
 
-  // Tuen Ma Line (West loop + East Ma On Shan sweep)
-  TUM: [125, 355],
-  SIH: [125, 285],
-  TIS: [125, 215],
-  LOP: [195, 185],
-  YUL: [265, 185],
-  KSR: [295, 255],
-  TWW: [295, 355],
-  AUS: [755, 665],
-  ETS: [830, 712],
-  TKW: [1055, 612],
-  SUW: [1115, 575],
-  KAT: [1175, 540],
-  HIK: [1150, 428],
-  CKT: [1135, 365],
-  STW: [1195, 330],
-  CIO: [1248, 295],
-  SHM: [1295, 258],
-  TSH: [1345, 220],
-  HEO: [1395, 182],
-  MOS: [1445, 145],
-  WKS: [1500, 108],
+  // Tuen Ma Line Mid-Kowloon Sweep
+  HIK: [1110, 405],
+  KAT: [1234, 515],
+  SUW: [1180, 566],
+  TKW: [1128, 616],
+  HOM: [1048, 634],
+  WHA: [1112, 668],
+  ETS: [915, 722],
+  AUS: [780, 686],
+
+  // === West Kowloon / Lantau (TCL + AEL + DRL) ===
+  NAC: [622, 520],
+  OLY: [622, 600],
+  KOW: [622, 678],
+  HOK: [740, 776],
+
+  TSY: [468, 514],
+  SUN: [396, 586],
+  DIS: [452, 646],
+  AWE: [305, 578],
+  AIR: [260, 634],
+  TUC: [292, 688],
+
+  // === East Kowloon Vertical & Tseung Kwan O ===
+  KOB: [1352, 494],
+  NTK: [1352, 542],
+  KWT: [1352, 590],
+  LAT: [1352, 636],
+  YAT: [1394, 662],
+  TIK: [1462, 662],
+  TKO: [1525, 662],
+  HAH: [1565, 572],
+  POA: [1565, 504],
+  LHP: [1565, 718],
+
+  // === Bottom Spine (y = 824): Island Line ===
+  KET: [416, 824],
+  HKU: [494, 824],
+  SYP: [574, 824],
+  SHW: [656, 824],
+  CEN: [740, 824],
+  ADM: [824, 824],
+  WAC: [894, 824],
+  CAB: [964, 824],
+  TIH: [1034, 824],
+  FOH: [1104, 824],
+  NOP: [1174, 824],
+  QUB: [1252, 824],
+  TAK: [1330, 824],
+  SWH: [1408, 824],
+  SKW: [1494, 876],
+  HFC: [1558, 922],
+  CHW: [1558, 982],
+
+  // === South Island Line ===
+  OCP: [872, 898],
+  WCH: [782, 950],
+  LET: [656, 982],
+  SOH: [566, 982],
 };
 
 /**
- * Build a smooth SVG path string with rounded corners using quadratic Bézier arcs
+ * Smooth SVG path generator with rounded corners (quadratic Bézier arcs)
  */
-function buildRoundedPath(points, radius = 16) {
+function buildRoundedPath(points, radius = 20) {
   if (!points || points.length < 2) return '';
   let d = `M ${points[0][0]} ${points[0][1]}`;
   for (let i = 1; i < points.length - 1; i++) {
@@ -155,7 +164,7 @@ function buildRoundedPath(points, radius = 16) {
       continue;
     }
 
-    const r = Math.min(radius, len1 * 0.45, len2 * 0.45);
+    const r = Math.min(radius, len1 * 0.46, len2 * 0.46);
     const sx = p1[0] + (v1x / len1) * r;
     const sy = p1[1] + (v1y / len1) * r;
     const ex = p1[0] + (v2x / len2) * r;
@@ -168,236 +177,272 @@ function buildRoundedPath(points, radius = 16) {
   return d;
 }
 
-/**
- * Helper to resolve station codes (and optional intermediate bend waypoints [x,y]) to point list
- */
-function resolvePoints(seq, dx = 0, dy = 0) {
-  return seq.map((item) => {
-    if (Array.isArray(item)) return [item[0] + dx, item[1] + dy];
-    const c = MAP_COORDS[item];
-    return [c[0] + dx, c[1] + dy];
-  });
+function resolvePoints(seq) {
+  return seq.map((item) => (Array.isArray(item) ? item : MAP_COORDS[item]));
 }
 
 /**
- * Official-inspired octilinear track geometry with clean parallel lanes
+ * Iconic Hong Kong MTR System Map octilinear track segments
  */
 const TRACK_SEGMENTS = [
   // Island Line (Blue)
   {
     line: 'ISL',
-    pts: resolvePoints(['KET', 'HKU', 'SYP', 'SHW', 'CEN', 'ADM', 'WAC', 'CAB', 'TIH', 'FOH', 'NOP', 'QUB', 'TAK', 'SWH', 'SKW', 'HFC', 'CHW']),
+    pts: resolvePoints([
+      'KET', 'HKU', 'SYP', 'SHW', 'CEN', 'ADM', 'WAC', 'CAB', 'TIH', 'FOH',
+      'NOP', 'QUB', 'TAK', 'SWH', [1458, 824], 'SKW', [1558, 892], 'HFC', 'CHW',
+    ]),
   },
   // South Island Line (Lime)
   {
     line: 'SIL',
-    pts: resolvePoints(['ADM', [880, 865], 'OCP', 'WCH', 'LET', 'SOH']),
+    pts: resolvePoints(['ADM', [872, 824], 'OCP', [872, 950], 'WCH', [720, 950], [690, 982], 'LET', 'SOH']),
   },
-  // Tsuen Wan Line (Red) — left parallel lane on PRE/MOK/YMT
+  // Tsuen Wan Line (Red) — left parallel lane on PRE-MOK-YMT
   {
     line: 'TWL',
-    pts: resolvePoints(['TSW', 'TWH', 'KWH', 'KWF', 'LAK', 'MEF', 'LCK', 'CSW', 'SSP', [864, 425], [864, 488], [864, 545], [864, 602], [864, 654], [864, 705], [864, 785], [815, 818], [715, 818]]),
+    pts: resolvePoints([
+      'TSW', 'TWH', 'KWH', 'KWF', 'LAK', 'MEF', 'LCK', 'CSW', 'SSP',
+      [868, 452], [868, 496], [868, 548], [868, 598], [868, 646], [868, 696],
+      [868, 795], [824, 816], [740, 816],
+    ]),
   },
-  // Kwun Tong Line (Green) — right parallel lane on PRE/MOK/YMT
+  // Kwun Tong Line (Green) — right parallel lane on PRE-MOK-YMT, continues horizontally on y=452
   {
     line: 'KTL',
-    pts: resolvePoints(['WHA', 'HOM', [935, 650], [876, 602], [876, 545], [876, 488], [895, 475], 'SKM', 'KOT', 'LOF', 'WTS', 'DIH', 'CHH', 'KOB', 'NTK', 'KWT', 'LAT', 'YAT', 'TIK']),
+    pts: resolvePoints([
+      'WHA', [1072, 634], 'HOM', [880, 634], [880, 598], [880, 548], [880, 496],
+      [880, 452], 'SKM', 'KOT', 'LOF', 'WTS', 'DIH', 'CHH',
+      [1352, 452], 'KOB', 'NTK', 'KWT', 'LAT', [1352, 656], [1394, 656], [1462, 656],
+    ]),
   },
   // Tseung Kwan O Line (Purple) — parallel below ISL on NOP/QUB & below KTL on YAT/TIK
   {
     line: 'TKL',
-    pts: resolvePoints([[1135, 834], [1205, 834], [1345, 834], [1495, 691], [1555, 691], [1595, 691], 'HAH', 'POA']),
+    pts: resolvePoints([
+      [1174, 833], [1252, 833], [1328, 833], [1352, 808], [1352, 688],
+      [1378, 667], [1394, 667], [1462, 667], [1525, 667], [1565, 667], 'HAH', 'POA',
+    ]),
   },
   {
     line: 'TKL',
-    pts: resolvePoints([[1595, 691], 'LHP']),
+    pts: resolvePoints([[1525, 667], [1565, 688], 'LHP']),
   },
-  // Tung Chung Line (Orange) — lower parallel lane on TSY->KOW->HOK
+  // Tung Chung Line (Orange) — lower parallel lane on TSY -> KOW -> HOK
   {
     line: 'TCL',
-    pts: resolvePoints(['TUC', 'SUN', 'TSY', [540, 434], [590, 434], [635, 434], 'NAC', 'OLY', 'KOW', [635, 768], 'HOK']),
+    pts: resolvePoints([
+      'TUC', 'SUN', 'TSY', [530, 461], [558, 461], [628, 461],
+      [628, 520], [628, 600], [628, 678], [628, 770], [740, 770],
+    ]),
   },
   // Airport Express (Teal) — upper parallel lane beside TCL
   {
     line: 'AEL',
-    pts: resolvePoints(['AWE', 'AIR', [185, 655], [418, 511], [538, 425], [626, 425], [626, 675], [626, 777], [715, 777]]),
+    pts: resolvePoints([
+      'AWE', 'AIR', [318, 654], [461, 507], [526, 452], [617, 452],
+      [617, 678], [617, 781], [740, 781],
+    ]),
   },
   // Disneyland Resort Line (Pink)
   {
     line: 'DRL',
-    pts: resolvePoints(['SUN', [355, 600], 'DIS']),
+    pts: resolvePoints(['SUN', [452, 586], 'DIS']),
   },
-  // East Rail Line (Sky Blue)
+  // East Rail Line (Sky Blue) — Horizontal north -> Vertical spine -> 45° cross-harbour to ADM
   {
     line: 'EAL',
-    pts: resolvePoints(['LOW', 'SHS', 'FAN', 'TWO', 'TAP', 'UNI', 'FOT', 'SHT', 'TAW', [1065, 435], 'KOT', 'MKK', 'HUH', [965, 745], 'EXC', [855, 825], 'ADM']),
+    pts: resolvePoints([
+      'LOW', 'SHS', 'FAN', 'TWO', 'TAP', 'UNI', [1016, 185],
+      'FOT', 'SHT', 'TAW', 'KOT', 'MKK', [1016, 666], 'HUH', 'EXC', [854, 824], 'ADM',
+    ]),
   },
   {
     line: 'EAL',
-    pts: resolvePoints(['LMC', [855, 130], 'SHS']),
+    pts: resolvePoints(['LMC', [668, 218], 'SHS']),
   },
   {
     line: 'EAL',
-    pts: resolvePoints(['UNI', [1128, 285], 'RAC', [1128, 338], 'SHT']),
+    pts: resolvePoints([[1016, 224], [1054, 240], 'RAC', [1054, 282], [1016, 298]]),
     dashed: true,
   },
-  // Tuen Ma Line (Brown)
+  // Tuen Ma Line (Brown) — West loop -> Horizontal above TWL -> Kowloon sweep -> Horizontal top-right
   {
     line: 'TML',
     pts: resolvePoints([
-      'TUM', 'SIH', 'TIS', 'LOP', 'YUL', 'KSR', 'TWW',
-      [295, 392], [670, 392], 'MEF', [645, 525], [645, 575], [755, 665], 'ETS',
-      'HUH', 'HOM', 'TKW', 'SUW', 'KAT', 'DIH', 'HIK', 'TAW',
-      'CKT', 'STW', 'CIO', 'SHM', 'TSH', 'HEO', 'MOS', 'WKS',
+      'TUM', 'SIH', [176, 178], 'TIS', [236, 178], 'LOP', 'YUL', 'KSR',
+      [236, 392], 'TWW', [628, 392], 'MEF', 'NAC', [622, 540], 'AUS',
+      [808, 722], 'ETS', [966, 722], 'HUH', 'HOM', [1096, 634], 'TKW',
+      'SUW', 'KAT', 'DIH', [1234, 405], 'HIK', [1016, 405], 'TAW',
+      [1016, 358], [1135, 358], 'CKT', 'STW', [1135, 185], 'CIO',
+      'SHM', 'TSH', 'HEO', 'MOS', 'WKS',
     ]),
   },
 ];
 
 /**
- * Interchange capsule definitions (for crisp official-style white pill markers)
+ * Iconic white-pill interchange capsules spanning parallel tracks
  */
 const INTERCHANGE_PILLS = [
-  { code: 'CEN', x: 715, y: 821, w: 16, h: 24, vertical: true }, // CEN-ISL/TWL
-  { code: 'HOK', x: 715, y: 772, w: 16, h: 22, vertical: true }, // HOK-TCL/AEL
-  { code: 'ADM', x: 815, y: 825, w: 26, h: 16 },
-  { code: 'NOP', x: 1135, y: 829, w: 16, h: 22 },
-  { code: 'QUB', x: 1205, y: 829, w: 16, h: 22 },
-  { code: 'PRE', x: 870, y: 488, w: 24, h: 15 },
-  { code: 'MOK', x: 870, y: 545, w: 24, h: 15 },
-  { code: 'YMT', x: 870, y: 602, w: 24, h: 15 },
-  { code: 'LAK', x: 590, y: 429, w: 16, h: 22 },
-  { code: 'MEF', x: 670, y: 425, w: 16, h: 22 },
-  { code: 'NAC', x: 640, y: 525, w: 22, h: 15 },
-  { code: 'KOW', x: 630, y: 675, w: 22, h: 15 },
-  { code: 'TSY', x: 422, y: 516, w: 22, h: 16 },
-  { code: 'SUN', x: 305, y: 600, w: 20, h: 16 },
-  { code: 'KOT', x: 1025, y: 475, w: 22, h: 16 },
-  { code: 'TAW', x: 1065, y: 400, w: 22, h: 16 },
-  { code: 'DIH', x: 1225, y: 475, w: 22, h: 16 },
-  { code: 'HOM', x: 985, y: 650, w: 22, h: 16 },
-  { code: 'HUH', x: 965, y: 705, w: 22, h: 16 },
-  { code: 'YAT', x: 1495, y: 686, w: 16, h: 22 },
-  { code: 'TIK', x: 1555, y: 686, w: 16, h: 22 },
+  { code: 'CEN', x: 740, y: 820, w: 15, h: 24 },
+  { code: 'HOK', x: 740, y: 775, w: 15, h: 24 },
+  { code: 'ADM', x: 824, y: 821, w: 26, h: 17 },
+  { code: 'NOP', x: 1174, y: 828, w: 15, h: 24 },
+  { code: 'QUB', x: 1252, y: 828, w: 15, h: 24 },
+  { code: 'PRE', x: 874, y: 496, w: 24, h: 15 },
+  { code: 'MOK', x: 874, y: 548, w: 24, h: 15 },
+  { code: 'YMT', x: 874, y: 598, w: 24, h: 15 },
+  { code: 'LAK', x: 558, y: 456, w: 15, h: 24 },
+  { code: 'MEF', x: 628, y: 452, w: 15, h: 24 },
+  { code: 'NAC', x: 624, y: 520, w: 22, h: 15 },
+  { code: 'KOW', x: 622, y: 678, w: 22, h: 15 },
+  { code: 'TSY', x: 465, y: 511, w: 22, h: 16 },
+  { code: 'SUN', x: 396, y: 586, w: 20, h: 16 },
+  { code: 'KOT', x: 1016, y: 452, w: 22, h: 16 },
+  { code: 'TAW', x: 1016, y: 386, w: 22, h: 16 },
+  { code: 'DIH', x: 1234, y: 452, w: 22, h: 16 },
+  { code: 'HOM', x: 1048, y: 634, w: 22, h: 16 },
+  { code: 'HUH', x: 992, y: 696, w: 22, h: 16 },
+  { code: 'YAT', x: 1394, y: 662, w: 15, h: 24 },
+  { code: 'TIK', x: 1462, y: 662, w: 15, h: 24 },
 ];
 
 const INTERCHANGE_MAP = Object.fromEntries(INTERCHANGE_PILLS.map((p) => [p.code, p]));
 
 /**
- * Label placement hints: 'top' | 'bottom' | 'left' | 'right'
+ * Carefully tuned label placement for all 98 stations (zero overlap)
  */
 const LABEL_POS = {
-  KET: 'bottom', HKU: 'top', SYP: 'bottom', SHW: 'top', CEN: 'bottom', ADM: 'bottom',
-  WAC: 'top', CAB: 'bottom', TIH: 'top', FOH: 'bottom', NOP: 'bottom', QUB: 'bottom',
-  TAK: 'top', SWH: 'bottom', SKW: 'top', HFC: 'bottom', CHW: 'bottom',
-  OCP: 'right', WCH: 'right', LET: 'bottom', SOH: 'left',
-  TSW: 'bottom', TWH: 'top', KWH: 'bottom', KWF: 'top', LAK: 'top', MEF: 'top',
+  TIS: 'top', SIH: 'left', TUM: 'left', LOP: 'right', YUL: 'right', KSR: 'right', TWW: 'right',
+  LOW: 'top', LMC: 'bottom', SHS: 'top', FAN: 'bottom', TWO: 'bottom', TAP: 'bottom', UNI: 'bottom',
+  FOT: 'left', RAC: 'right', SHT: 'left', TAW: 'left',
+  WKS: 'bottom', MOS: 'bottom', HEO: 'bottom', TSH: 'bottom', SHM: 'bottom', CIO: 'bottom',
+  STW: 'right', CKT: 'right',
+  TSW: 'top', TWH: 'top', KWH: 'top', KWF: 'top', LAK: 'top', MEF: 'top',
   LCK: 'bottom', CSW: 'top', SSP: 'top',
+  SKM: 'bottom', KOT: 'top', LOF: 'top', WTS: 'top', DIH: 'top', CHH: 'top',
   PRE: 'left', MOK: 'left', YMT: 'left', JOR: 'left', TST: 'right', ETS: 'bottom',
-  HOK: 'right', KOW: 'left', OLY: 'left', NAC: 'left', AUS: 'left',
-  AWE: 'top', AIR: 'left', TUC: 'bottom', SUN: 'bottom', DIS: 'bottom', TSY: 'right',
-  WHA: 'right', HOM: 'right', SKM: 'top', KOT: 'top', LOF: 'bottom', WTS: 'top',
-  DIH: 'top', CHH: 'top', KOB: 'right', NTK: 'right', KWT: 'right', LAT: 'right',
-  YAT: 'bottom', TIK: 'bottom', TKO: 'bottom', HAH: 'left', POA: 'left', LHP: 'left',
-  LMC: 'bottom', LOW: 'top', SHS: 'top', FAN: 'right', TWO: 'right', TAP: 'right',
-  UNI: 'left', FOT: 'left', RAC: 'right', SHT: 'left', TAW: 'left', MKK: 'right',
-  HUH: 'bottom', EXC: 'right',
-  TUM: 'left', SIH: 'left', TIS: 'left', LOP: 'top', YUL: 'top', KSR: 'right', TWW: 'right',
-  TKW: 'right', SUW: 'right', KAT: 'right', HIK: 'bottom',
-  CKT: 'right', STW: 'right', CIO: 'right', SHM: 'right', TSH: 'right',
-  HEO: 'right', MOS: 'right', WKS: 'right',
+  MKK: 'left', HUH: 'right', EXC: 'right',
+  HIK: 'top', KAT: 'right', SUW: 'right', TKW: 'right', HOM: 'top', WHA: 'right', AUS: 'top',
+  NAC: 'right', OLY: 'right', KOW: 'left', HOK: 'right',
+  TSY: 'right', SUN: 'left', DIS: 'bottom', AWE: 'top', AIR: 'left', TUC: 'bottom',
+  KOB: 'right', NTK: 'right', KWT: 'right', LAT: 'right',
+  YAT: 'bottom', TIK: 'bottom', TKO: 'top', HAH: 'left', POA: 'left', LHP: 'left',
+  KET: 'bottom', HKU: 'bottom', SYP: 'bottom', SHW: 'bottom', CEN: 'bottom', ADM: 'bottom',
+  WAC: 'bottom', CAB: 'bottom', TIH: 'bottom', FOH: 'bottom', NOP: 'bottom', QUB: 'bottom',
+  TAK: 'bottom', SWH: 'bottom', SKW: 'left', HFC: 'left', CHW: 'left',
+  OCP: 'right', WCH: 'bottom', LET: 'bottom', SOH: 'bottom',
 };
 
 /**
- * Stylized Hong Kong coastal geography backdrop (Harbour, Islands, New Territories)
+ * Stylized Hong Kong coastal geography backdrop matching the reference system map
  */
 function renderGeographyBackdrop(lang) {
   return `
     <g class="map-geography" aria-hidden="true">
       <!-- Coastal Sea Base -->
-      <rect x="-300" y="-200" width="${MAP_WIDTH + 600}" height="${MAP_HEIGHT + 400}" class="geo-sea" />
+      <rect x="-320" y="-220" width="${MAP_WIDTH + 640}" height="${MAP_HEIGHT + 440}" class="geo-sea" />
 
-      <!-- Kowloon & New Territories Landmass -->
+      <!-- Shenzhen / Mainland North Greyish-Soft Landmass -->
+      <path class="geo-mainland" d="M 350 -100 L 1850 -100 L 1850 135 L 590 135 L 540 240 L 350 240 Z" />
+
+      <!-- New Territories & Kowloon Landmass -->
       <path class="geo-land" d="
-        M -120 -60 L 1780 -60 L 1780 715
-        C 1660 725, 1590 735, 1520 728
-        C 1430 720, 1340 705, 1245 715
-        C 1135 728, 1020 742, 915 740
-        C 820 738, 745 722, 665 715
-        C 590 708, 560 640, 565 555
-        C 570 490, 515 470, 445 468
-        C 340 465, 250 458, 175 435
-        C 85 408, 45 360, 45 270
-        L 45 -60 Z
+        M 110 140 C 110 120, 145 112, 240 112 L 545 112 L 595 140 L 1780 140 L 1780 735
+        C 1675 745, 1615 752, 1540 745
+        C 1465 738, 1385 718, 1320 718
+        C 1225 718, 1140 745, 1020 745
+        C 915 745, 845 738, 765 732
+        C 685 726, 610 725, 595 660
+        C 580 595, 588 525, 565 495
+        C 535 462, 460 472, 375 470
+        C 275 468, 175 452, 128 415
+        C 102 392, 110 265, 110 140 Z
       " />
 
       <!-- Tsing Yi Island -->
       <path class="geo-land" d="
-        M 370 505 C 395 480, 450 482, 465 512 C 478 538, 450 562, 412 560 C 375 558, 352 528, 370 505 Z
+        M 426 495 C 455 478, 495 485, 505 512 C 514 536, 488 552, 456 548 C 425 544, 408 512, 426 495 Z
       " />
 
-      <!-- Lantau Island & Airport Island -->
+      <!-- Lantau Island -->
       <path class="geo-land" d="
-        M 40 535 C 65 490, 145 475, 200 495 C 235 508, 255 540, 325 565
-        C 380 585, 405 630, 395 685 C 385 735, 325 752, 240 748
-        C 135 742, 40 715, 30 640 C 22 595, 25 560, 40 535 Z
+        M 185 590 C 215 548, 285 526, 352 544 C 415 560, 480 605, 484 662
+        C 488 712, 430 742, 345 744 C 245 746, 175 726, 156 672 C 145 638, 158 615, 185 590 Z
       " />
 
       <!-- Hong Kong Island -->
       <path class="geo-land" d="
-        M 340 805 C 430 778, 590 765, 760 760
-        C 930 756, 1135 768, 1320 780
-        C 1455 788, 1560 805, 1575 848
-        C 1590 895, 1525 945, 1390 955
-        C 1220 968, 1020 975, 845 995
-        C 700 1012, 540 1005, 440 960
-        C 345 918, 305 845, 340 805 Z
+        M 378 804 C 460 778, 630 764, 830 764
+        C 1040 764, 1275 776, 1455 796
+        C 1545 806, 1598 852, 1602 925
+        C 1606 992, 1565 1032, 1465 1036
+        C 1295 1044, 1085 1035, 920 1038
+        C 750 1040, 560 1038, 470 1002
+        C 385 968, 348 848, 378 804 Z
       " />
 
-      <!-- Subtle Shenzhen Boundary Line -->
-      <path d="M 650 110 C 740 105, 810 62, 920 68 C 1020 74, 1120 88, 1240 82"
-        fill="none" class="geo-border" stroke-width="2.5" stroke-dasharray="8 6" />
+      <!-- Subtle Golden Light Rail (輕鐵) Schematic Accent on Top-Left -->
+      <g class="geo-lightrail" fill="none" stroke="#D4A017" stroke-width="2.4" opacity="0.65">
+        <path d="M 132 146 L 185 146 L 208 178 M 132 146 L 132 375 L 176 375 L 176 355" />
+        <path d="M 132 212 L 176 212 M 132 272 L 236 272 M 132 325 L 176 325" />
+      </g>
 
-      <!-- Subtle Regional Watermarks -->
-      <text x="1220" y="130" class="geo-watermark">${lang === 'en' ? 'New Territories' : '新界 · New Territories'}</text>
-      <text x="1150" y="645" class="geo-watermark">${lang === 'en' ? 'Kowloon' : '九龍 · Kowloon'}</text>
-      <text x="165" y="728" class="geo-watermark">${lang === 'en' ? 'Lantau Island' : '大嶼山 · Lantau Island'}</text>
-      <text x="1135" y="925" class="geo-watermark">${lang === 'en' ? 'Hong Kong Island' : '香港島 · Hong Kong Island'}</text>
-      <text x="1030" y="772" class="geo-water-label">${lang === 'en' ? 'Victoria Harbour' : '維多利亞港'}</text>
+      <!-- Subtle Grey High Speed Rail (高鐵) Schematic Accent -->
+      <path d="M 420 -40 L 420 278 Q 420 310 452 310 L 668 310 Q 702 310 702 344 L 702 685"
+        fill="none" class="geo-hsr" stroke-width="4.5" stroke-linecap="round" opacity="0.5" />
+
+      <!-- Subtle Shenzhen Boundary -->
+      <path d="M 525 140 L 585 140 L 620 120 L 1060 120"
+        fill="none" class="geo-border" stroke-width="2.2" stroke-dasharray="7 5" />
+
+      <!-- Regional Watermarks -->
+      <text x="380" y="180" class="geo-watermark">${lang === 'en' ? 'Shenzhen' : '深圳 · Shenzhen'}</text>
+      <text x="775" y="316" class="geo-watermark">${lang === 'en' ? 'New Territories' : '新界 · New Territories'}</text>
+      <text x="1105" y="542" class="geo-watermark">${lang === 'en' ? 'Kowloon' : '九龍 · Kowloon'}</text>
+      <text x="180" y="762" class="geo-watermark">${lang === 'en' ? 'Lantau Island' : '大嶼山 · Lantau Island'}</text>
+      <text x="1135" y="924" class="geo-watermark">${lang === 'en' ? 'Hong Kong Island' : '香港島 · Hong Kong Island'}</text>
     </g>
   `;
 }
 
 /**
- * Landmark micro-badges for Airport, Disneyland, Tung Chung, Racecourse
+ * Landmark micro-icons (Airport, Disneyland, Ngong Ping 360, Hong Kong West Kowloon HSR)
  */
-function renderLandmarkBadges() {
+function renderLandmarkBadges(lang) {
   return `
     <g class="map-landmarks" aria-hidden="true">
-      <!-- Airport Icon near AIR -->
-      <g transform="translate(82, 608)">
+      <!-- Airport Icon -->
+      <g transform="translate(232, 658)">
         <rect x="-12" y="-12" width="24" height="24" rx="6" fill="#00888A" />
         <path d="M-6 2 L-1 0 L-1 -6 L1 -6 L1 0 L6 2 L6 4 L1 2.5 L1 5.5 L3 7 L3 8 L0 7 L-3 8 L-3 7 L-1 5.5 L-1 2.5 L-6 4 Z" fill="#FFFFFF" />
       </g>
-      <!-- Disneyland Icon near DIS -->
-      <g transform="translate(355, 718)">
+      <!-- Disneyland Icon -->
+      <g transform="translate(452, 686)">
         <rect x="-12" y="-12" width="24" height="24" rx="6" fill="#F173AC" />
         <circle cx="-4.5" cy="-3.5" r="3" fill="#FFFFFF" />
         <circle cx="4.5" cy="-3.5" r="3" fill="#FFFFFF" />
         <circle cx="0" cy="2" r="5" fill="#FFFFFF" />
       </g>
-      <!-- Ngong Ping / Cable Car Icon near TUC -->
-      <g transform="translate(175, 712)">
+      <!-- Ngong Ping 360 Cable Car Icon -->
+      <g transform="translate(292, 730)">
         <rect x="-12" y="-12" width="24" height="24" rx="6" fill="#1E3A5F" />
         <line x1="-8" y1="-5" x2="8" y2="-5" stroke="#FFFFFF" stroke-width="1.6" />
         <line x1="0" y1="-5" x2="0" y2="-1" stroke="#FFFFFF" stroke-width="1.6" />
         <rect x="-5.5" y="-1" width="11" height="8" rx="2" fill="none" stroke="#FFFFFF" stroke-width="1.6" />
+      </g>
+      <!-- Hong Kong West Kowloon HSR Landmark -->
+      <g transform="translate(702, 686)">
+        <rect x="-13" y="-11" width="26" height="22" rx="6" fill="#334155" />
+        <path d="M-7 4 L7 4 L5 -3 L-2 -3 Z" fill="#FFFFFF" />
+        <text y="24" text-anchor="middle" class="map-station-sublabel" font-size="8.5">${lang === 'en' ? 'HK West Kowloon' : '香港西九龍'}</text>
       </g>
     </g>
   `;
 }
 
 /**
- * Render the full interactive SVG Hong Kong MTR network map
+ * Render the interactive SVG Hong Kong MTR Network System Map
  */
 export function renderMtrNetworkSvg({
   lang = 'tc',
@@ -413,13 +458,13 @@ export function renderMtrNetworkSvg({
   // 1. Base rounded octilinear tracks
   const tracksSvg = TRACK_SEGMENTS.map((seg) => {
     const line = LINES[seg.line];
-    const d = buildRoundedPath(seg.pts, 18);
+    const d = buildRoundedPath(seg.pts, 22);
     const dash = seg.dashed ? 'stroke-dasharray="7 5"' : '';
-    const opacity = hasRoute ? '0.18' : '0.94';
+    const opacity = hasRoute ? '0.18' : '0.95';
     return `<path d="${d}" fill="none" stroke="${line.color}" stroke-width="${seg.dashed ? 4.5 : 7.5}" stroke-linecap="round" stroke-linejoin="round" ${dash} opacity="${opacity}" />`;
   }).join('');
 
-  // 2. Pedestrian walking transfer bridges (CEN <-> HOK, TST <-> ETS)
+  // 2. Pedestrian walking transfer bridges (CEN <-> HOK, TST <-> ETS, KOW <-> AUS)
   const walkBridgesSvg = [
     ['CEN', 'HOK'],
     ['TST', 'ETS'],
@@ -434,7 +479,7 @@ export function renderMtrNetworkSvg({
     })
     .join('');
 
-  // 3. Highlighted active route overlay (with luminous halo + animated flow)
+  // 3. Highlighted active route overlay with animated light-flow dash
   let highlightSvg = '';
   if (hasRoute) {
     highlightSvg = activeRoute.segments
@@ -444,9 +489,9 @@ export function renderMtrNetworkSvg({
           const pts = seg.stations.map((code) => MAP_COORDS[code]).filter(Boolean);
           const d = buildRoundedPath(pts, 14);
           return `
-            <path d="${d}" fill="none" stroke="${line.color}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" opacity="0.26" />
+            <path d="${d}" fill="none" stroke="${line.color}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" opacity="0.28" />
             <path d="${d}" fill="none" stroke="${line.color}" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" />
-            <path d="${d}" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="10 14" opacity="0.85" class="route-flow-dash" />
+            <path d="${d}" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="10 14" opacity="0.88" class="route-flow-dash" />
           `;
         }
         if (seg.type === 'walk') {
@@ -465,13 +510,13 @@ export function renderMtrNetworkSvg({
     const [gx, gy] = MAP_COORDS[nearestStation];
     gpsHaloSvg = `
       <g class="map-gps-halo" aria-hidden="true">
-        <circle cx="${gx}" cy="${gy}" r="30" fill="rgba(59, 130, 246, 0.16)" stroke="rgba(59, 130, 246, 0.45)" stroke-width="1.8" />
+        <circle cx="${gx}" cy="${gy}" r="32" fill="rgba(59, 130, 246, 0.16)" stroke="rgba(59, 130, 246, 0.5)" stroke-width="1.8" class="gps-radar-pulse" />
         <circle cx="${gx}" cy="${gy}" r="16" fill="rgba(59, 130, 246, 0.25)" />
       </g>
     `;
   }
 
-  // 5. Station nodes (capsule pills for interchanges, crisp circles for regular stations) & bilingual stacked labels
+  // 5. All 98 station nodes & bilingual stacked labels
   const nodesSvg = Object.keys(STATIONS)
     .map((code) => {
       const coords = MAP_COORDS[code];
@@ -485,10 +530,9 @@ export function renderMtrNetworkSvg({
       const isOnRoute = routeStationSet.has(code);
       const isCurrent = code === selectedStation;
 
-      const nodeOpacity = hasRoute && !isOnRoute && !isOrigin && !isDest ? '0.28' : '1';
+      const nodeOpacity = hasRoute && !isOnRoute && !isOrigin && !isDest ? '0.26' : '1';
       const primaryColor = LINES[lines[0]]?.color || '#64748B';
 
-      // Node shape
       let markerSvg = '';
       if (isOrigin || isDest) {
         const pinColor = isOrigin ? '#AC1E2D' : '#0071CE';
@@ -503,11 +547,10 @@ export function renderMtrNetworkSvg({
         `;
       } else {
         markerSvg = `
-          <circle cx="${x}" cy="${y}" r="5.8" class="map-station-dot" stroke="${primaryColor}" stroke-width="2.8" />
+          <circle cx="${x}" cy="${y}" r="5.6" class="map-station-dot" stroke="${primaryColor}" stroke-width="2.8" />
         `;
       }
 
-      // Label coordinates
       const pos = LABEL_POS[code] || 'top';
       let lx = x;
       let ly = y - 16;
@@ -526,9 +569,8 @@ export function renderMtrNetworkSvg({
 
       const mainLabel = lang === 'en' ? sta.en : sta.tc;
       const subLabel = lang === 'en' ? sta.tc : sta.en;
-      const mainSize = isOrigin || isDest || pill ? 13 : 11.5;
+      const mainSize = isOrigin || isDest || pill ? 12.8 : 11.4;
 
-      // Pin callout above Origin / Destination
       let pinSvg = '';
       if (isOrigin || isDest) {
         const pinColor = isOrigin ? '#AC1E2D' : '#0071CE';
@@ -552,7 +594,7 @@ export function renderMtrNetworkSvg({
           ${currentRing}
           ${markerSvg}
           <text x="${lx}" y="${ly}" text-anchor="${anchor}" class="map-station-label" font-size="${mainSize}" font-weight="${isOrigin || isDest || pill || isOnRoute ? 800 : 700}">${escapeXml(mainLabel)}</text>
-          <text x="${lx}" y="${ly + 11.5}" text-anchor="${anchor}" class="map-station-sublabel" font-size="8.8">${escapeXml(subLabel)}</text>
+          <text x="${lx}" y="${ly + 11.2}" text-anchor="${anchor}" class="map-station-sublabel" font-size="8.6">${escapeXml(subLabel)}</text>
           ${pinSvg}
         </g>
       `;
@@ -563,7 +605,7 @@ export function renderMtrNetworkSvg({
     <svg id="mtr-network-svg" viewBox="0 0 ${MAP_WIDTH} ${MAP_HEIGHT}" class="mtr-network-svg" xmlns="http://www.w3.org/2000/svg">
       <g id="mtr-map-viewport">
         ${renderGeographyBackdrop(lang)}
-        ${renderLandmarkBadges()}
+        ${renderLandmarkBadges(lang)}
         ${walkBridgesSvg}
         ${tracksSvg}
         ${highlightSvg}

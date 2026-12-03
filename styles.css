@@ -1985,4 +1985,298 @@ button {
   padding-top: 4px;
 }
 
+/* Map Mainland & HSR subtle tones */
+.geo-mainland {
+  fill: #e9eff5;
+}
+
+.geo-hsr {
+  stroke: #94a3b8;
+}
+
+[data-theme='dark'] .geo-mainland {
+  fill: #0f1726;
+}
+
+[data-theme='dark'] .geo-hsr {
+  stroke: #64748b;
+}
+
+.gps-radar-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gps-radar 2.2s ease-out infinite;
+}
+
+@keyframes gps-radar {
+  0% { transform: scale(0.75); opacity: 0.9; }
+  70% { transform: scale(1.28); opacity: 0.25; }
+  100% { transform: scale(1.38); opacity: 0; }
+}
+
+/* ==========================================================================
+   Live MTR Concourse LED Marquee Ticker (走馬燈)
+   ========================================================================== */
+.mtr-marquee-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-top: 1px solid var(--border);
+  background: #0f172a;
+  color: #e2e8f0;
+  overflow: hidden;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+[data-theme='dark'] .mtr-marquee-bar {
+  background: #070b13;
+  border-top-color: #1e293b;
+}
+
+.mtr-marquee-bar.alert {
+  background: #451a03;
+  color: #fde68a;
+}
+
+.marquee-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(34, 197, 94, 0.18);
+  color: #4ade80;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  flex-shrink: 0;
+}
+
+.mtr-marquee-bar.alert .marquee-badge {
+  background: rgba(251, 191, 36, 0.22);
+  color: #fbbf24;
+}
+
+.marquee-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: blink-live 1.3s ease-in-out infinite;
+}
+
+@keyframes blink-live {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+.marquee-viewport {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  white-space: nowrap;
+  will-change: transform;
+  animation: mtr-marquee-scroll 26s linear infinite;
+}
+
+.mtr-marquee-bar:hover .marquee-track,
+.mtr-marquee-bar:active .marquee-track {
+  animation-play-state: paused;
+}
+
+.marquee-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 24px;
+  padding-right: 48px;
+}
+
+@keyframes mtr-marquee-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+/* ==========================================================================
+   Animated MTR Train Gliding Into Platform (列車行駛到站動畫)
+   ========================================================================== */
+.train-approach-stage {
+  position: relative;
+  height: 44px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 8px 6px;
+}
+
+.train-approach-stage.arriving {
+  background: color-mix(in srgb, var(--live-green) 8%, var(--surface-subtle));
+  border-color: color-mix(in srgb, var(--live-green) 40%, var(--border));
+}
+
+.approach-platform-dock {
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  font-size: 0.67rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-bottom: 5px;
+  box-shadow: var(--shadow-sm);
+}
+
+.train-approach-stage.arriving .approach-platform-dock {
+  border-color: var(--live-green);
+  color: var(--live-green);
+}
+
+.dock-beacon {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.train-approach-stage.arriving .dock-beacon {
+  background: var(--live-green);
+  box-shadow: 0 0 8px var(--live-green);
+  animation: blink-live 0.85s ease-in-out infinite;
+}
+
+.approach-rail-bed {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 6px;
+  height: 4px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--border-strong) 0px,
+    var(--border-strong) 8px,
+    transparent 8px,
+    transparent 13px
+  );
+}
+
+.approach-rail-line {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 9px;
+  height: 2px;
+  border-radius: 2px;
+  opacity: 0.5;
+}
+
+.approach-train-runner {
+  position: absolute;
+  bottom: 10px;
+  left: var(--train-pos, 72%);
+  z-index: 2;
+  transition: left 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, left;
+}
+
+/* Smooth glide into the platform bay when arriving (ttnt === 0) */
+.train-approach-stage.arriving .approach-train-runner {
+  left: 62px;
+  animation: train-glide-into-platform 3.8s cubic-bezier(0.18, 0.9, 0.25, 1) infinite;
+}
+
+/* Gentle approaching motion when 1 min away */
+.train-approach-stage.soon .approach-train-runner {
+  animation: train-cruise-soon 2.6s ease-in-out infinite;
+}
+
+@keyframes train-glide-into-platform {
+  0% {
+    transform: translateX(260px);
+    opacity: 0.2;
+  }
+  12% {
+    opacity: 1;
+  }
+  58% {
+    transform: translateX(0px);
+    opacity: 1;
+  }
+  84% {
+    transform: translateX(0px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-18px);
+    opacity: 0;
+  }
+}
+
+@keyframes train-cruise-soon {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(-10px); }
+}
+
+.mtr-train-svg {
+  display: block;
+  width: 96px;
+  height: 24px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.22));
+}
+
+.train-headlight-beam {
+  animation: headlight-glow 1.2s ease-in-out infinite;
+}
+
+@keyframes headlight-glow {
+  0%, 100% { opacity: 0.95; }
+  50% { opacity: 0.45; }
+}
+
+/* Subtle Card Entrance Animation */
+.line-card,
+.route-option-card {
+  animation: card-enter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track,
+  .approach-train-runner,
+  .route-flow-dash,
+  .gps-radar-pulse,
+  .line-card,
+  .route-option-card {
+    animation: none !important;
+  }
+}
+
+
 
